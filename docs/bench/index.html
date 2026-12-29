@@ -414,10 +414,12 @@ function setupMd(r) {
 // ---- Basalt config: a basalt_config.json (version 2, keys = flag names without dashes) with the run's own engine settings
 const NGRAM = /qwen4-35b|deepseek|hy4/i; // the models with an n-gram table (--ple-io)
 function flagsOf(text) { // "--gpu 0 --max-context 66661 --kv int8 --spec 8 --resident-experts" -> { gpu: '0', 'max-context': 66661, ... }
-  const out = {}, t = String(text || '').trim().split(/\s+/).filter(Boolean);
-  for (let i = 0; i < t.length; i++) { if (!/^--[a-z]/.test(t[i])) continue; const k = t[i].slice(2), v = t[i + 1];
-    if (v === undefined || /^--[a-z]/.test(v)) { out[k] = true; continue; } i++;
-    const w = v.replace(/[,;]+$/, ''); // "int8," in a sentence -> "int8"
+  const out = {}, t = String(text || '').match(/(?:[^\s"']+|"[^"]*"|'[^']*')+/g) || []; // a quoted value with spaces stays one token
+  for (let i = 0; i < t.length; i++) { if (!/^--[a-z]/.test(t[i])) continue;
+    const eq = t[i].indexOf('='); // "--kv=int8" is the same as "--kv int8"
+    const k = eq > 0 ? t[i].slice(2, eq) : t[i].slice(2), v = eq > 0 ? t[i].slice(eq + 1) : t[i + 1];
+    if (v === undefined || v === '' || /^--[a-z]/.test(v)) { out[k] = true; continue; } if (eq < 0) i++;
+    const w = v.replace(/[,;]+$/, '').replace(/^(["'])(.*)\1$/, '$2'); // "int8," in a sentence -> "int8"; "my model" -> my model
     out[k] = k === 'gpu' ? String(w) : /^-?\d+$/.test(w) ? Number(w) : /^-?\d+\.\d+$/.test(w) ? Number(w) : w; }
   return out;
 }
@@ -522,7 +524,9 @@ function toggleCmp(id, from) { // from: 'cb' (a table checkbox) or 'x' (a Remove
   S.cmp = S.cmp.includes(id) ? S.cmp.filter((x) => x !== id) : [...S.cmp, id].slice(0, CMP_MAX);
   sync(); drawCompare(); drawTable(filtered());
   if (from === 'cb') cmpFocus('#tbl input[type=checkbox]', id);
-  else if (from === 'x') { const xs = document.querySelectorAll('#cmp button.x'); if (xs.length) xs[Math.min(at, xs.length - 1)].focus(); else cmpFocus('#tbl input[type=checkbox]', id) || cmpFocus('#tbl input[type=checkbox]'); }
+  else if (from === 'x') { // the Remove button now in that place; after the last run, back to the table
+    const xs = S.cmp.length ? document.querySelectorAll('#cmp button.x') : [];
+    if (xs.length) xs[Math.min(at, xs.length - 1)].focus(); else cmpFocus('#tbl input[type=checkbox]', id) || cmpFocus('#tbl input[type=checkbox]'); }
   if (S.cmp.length === 2 && S.cmp.includes(id)) $('cmp-card').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 function cmpFocus(sel, id) { // focus the control for run id (or the first one); false when there is none
@@ -544,7 +548,7 @@ function cmpData() { // the ticked runs (also those the filters hide) and each r
 const pct = (a, b) => { const d = Math.round(((a - b) / b) * 100); return (d > 0 ? '+' : d < 0 ? '−' : '±') + Math.abs(d) + ' %'; };
 function drawCompare() {
   const card = $('cmp-card'), { runs, rows } = cmpData(); card.hidden = !runs.length;
-  if (!runs.length) return;
+  if (!runs.length) { $('cmp').replaceChildren(); $('cmp-bar').replaceChildren(); return; } // no hidden controls left behind
   $('cmp-count').textContent = `(${runs.length} run${runs.length === 1 ? '' : 's'}${runs.length < 2 ? ': tick one more in the table' : ''})`;
   const t = $('cmp'); t.replaceChildren();
   const hr = t.createTHead().insertRow(); { const th = document.createElement('th'); hr.appendChild(th); }
