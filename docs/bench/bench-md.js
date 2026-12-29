@@ -56,7 +56,7 @@
   }
 
   function normGpu(s) {
-    // RTX A2000-A6000 only with their RTX prefix; the data-centre A10G, A100, A30, A40, A16 and A2 keep their names
+    // RTX A-series cards match only with their RTX prefix; every other A name keeps its own name
     const m = String(s || '').match(/\b(RTX\s?A\d{4}|RTX\s?\d{4}(?:\s?Ti)?|A100|A30|A40|A10G?|A16|A2)\b/i);
     if (!m) return '';
     let g = m[1].toUpperCase().replace(/\s+/g, ' ').replace(/^RTX(?=[A\d])/, 'RTX ').replace(/(\d)TI$/, '$1 Ti').replace(/ TI$/, ' Ti');
