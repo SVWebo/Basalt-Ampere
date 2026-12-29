@@ -37,6 +37,9 @@
 
   const clean = (s) => String(s || '').replace(/\*\*/g, '').replace(/\s+/g, ' ').trim();
   const plain = (s) => clean(s).replace(/`/g, '').replace(/\*/g, '');
+  // A row's id comes from what the row says, not where it stands, so a linked comparison (?cmp=) keeps pointing at
+  // the same runs when rows or sections are added above it. FNV-1a, 32 bit, base 36: short and never holds a comma.
+  const hash = (s) => { let h = 0x811c9dc5; for (const ch of String(s)) { h ^= ch.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(36); };
 
   // "2,916 t/s" -> 2916; "~3,500–3,600 t/s" -> 3550; "—" -> null
   function num(s) {
@@ -112,7 +115,7 @@
   function parse(md, source) {
     const rows = [], sections = [];
     const parts = String(md).replace(/\r\n/g, '\n').split(/^## /m).slice(1);
-    let n = 0;
+    const seen = new Map(); // content key -> rows with it so far: only exact duplicates get a counter
     for (const part of parts) {
       const nl = part.indexOf('\n'); const title = clean(part.slice(0, nl < 0 ? undefined : nl).replace(/`/g, '`'));
       const body = nl < 0 ? '' : part.slice(nl + 1);
@@ -130,7 +133,7 @@
         const fields = head.map((h) => { const k = COLS.find(([re]) => re.test(h)); return k ? k[1] : null; });
         while (i < lines.length && /^\s*\|/.test(lines[i])) {
           const cells = splitRow(lines[i]); i++;
-          const r = { id: (source || 'md') + '#' + (++n), section: ctx.title, anchor: ctx.anchor, source: ctx.source, version: ctx.version, gpu: ctx.gpu,
+          const r = { id: '', section: ctx.title, anchor: ctx.anchor, source: ctx.source, version: ctx.version, gpu: ctx.gpu,
             gpus: ctx.gpus, power_w: ctx.power_w, driver: ctx.driver, os: ctx.os, cpu: ctx.cpu, ram_gib: ctx.ram_gib, command: ctx.command,
             engine: 'Basalt-Ampere', model: ctx.heading_model, quant: '', note: '', flags: '', contributor: '', extra: {} };
           cells.forEach((v, j) => {
@@ -166,7 +169,11 @@
           r.vram_gb = ctx.vram_gb;
           r.gpu_label = r.gpu ? (r.gpus > 1 ? '2× ' : '') + r.gpu : 'GPU not stated';
           r.key = [r.model, r.quant].filter(Boolean).join(' · ');
-          if (r.model || r.quant) rows.push(r);
+          if (!(r.model || r.quant)) continue;
+          const base = (source || 'md') + '#r' + hash([ctx.anchor, r.engine, r.commit, r.model, r.quant, r.note, r.flags, r.gpu_label, r.contributor].map((x) => plain(x).toLowerCase()).join('|'));
+          const k = (seen.get(base) || 0) + 1; seen.set(base, k);
+          r.id = k > 1 ? base + '-' + k : base;
+          rows.push(r);
         }
       }
     }
