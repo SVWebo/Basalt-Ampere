@@ -35,5 +35,5 @@
   "draft_len_struct": 15.1,
   "draft_len_prose": 1.1,
   "engine_args": "--gpu 0 --max-context 59375 --kv int8",
-  "notes": "Pack: Mistral-5-Nano-Preview-MXFP4.basalt from jesdga/Mistral-5-Nano-Basalt @ 3a568342. Image built with BASALT_MODELS=\"qwen4exp;mistral5\", same commit."
+  "notes": "Pack: Mistral-5-Nano-Preview-MXFP4.basalt from jesdga/Mistral-5-Nano-Basalt @ 3a568342. Image built with BASALT_MODELS=\"qwen4exp;mistral5\", same commit. Pack on a ZFS dataset with recordsize=16K."
 }

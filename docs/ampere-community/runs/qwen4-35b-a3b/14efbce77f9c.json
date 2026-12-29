@@ -35,5 +35,5 @@
   "draft_len_struct": 6.8,
   "draft_len_prose": 1.6,
   "engine_args": "--gpu 0 --max-context 66661 --kv int8",
-  "notes": "GSQ-RCO Q4_K_S GGUF with MTP + DFlash2 heads as .basalt; experts mix Q3_K, Q4_K and IQ4_XS, so the row says IQ4_XS. Pack on ZFS recordsize=16K (on the 128K default: 478.2 / 1,287.5 t/s prefill, #156)."
+  "notes": "GSQ-RCO Q4_K_S GGUF with MTP + DFlash2 heads as .basalt; experts mix Q3_K, Q4_K and IQ4_XS, so the row says IQ4_XS. Pack read from a ZFS dataset with recordsize=16K."
 }

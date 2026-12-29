@@ -35,5 +35,5 @@
   "draft_len_struct": 6.8,
   "draft_len_prose": 1.7,
   "engine_args": "--gpu 0 --max-context 66661 --kv int8",
-  "notes": "Pack: Qwen4-35B-A3B-NVFP4.basalt from jesdga/Qwen4-35B-A3B-Basalt, on ZFS recordsize=16K (on the 128K default: 579.7 / 1,665.2 t/s prefill, #156)."
+  "notes": "Pack: Qwen4-35B-A3B-NVFP4.basalt from jesdga/Qwen4-35B-A3B-Basalt, read from a ZFS dataset with recordsize=16K."
 }
