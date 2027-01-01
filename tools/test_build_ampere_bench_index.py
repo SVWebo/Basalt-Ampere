@@ -312,13 +312,16 @@ class HistoryTest(unittest.TestCase):
         row = self.row(SHA_B[:10], 100.0, "0.11.0")
         self.commit(row)
         path = os.path.join(self.dir, "runs", check_benchmarks.run_path(row))
-        for broken in ("{not json", "[]", '{"decode_conv_tps": NaN}'):
+        for broken in ("{not json", "[]", '{"decode_conv_tps": NaN}', '{"decode_conv_tps": 1e309, "commit": "a"}',
+                       '{"submitter": "\\ud800", "commit": "b"}'):
             check_benchmarks.write_text(path, broken)
             git(self.repo, "commit", "-qam", "broken")
         os.remove(path)
         git(self.repo, "commit", "-qam", "deleted")
         self.commit(self.row(SHA_A[:10], 120.0))
-        self.assertEqual([e["decode_conv_tps"] for e in self.index()["runs"]], [120.0, 100.0])
+        index = self.index()
+        self.assertEqual([e["decode_conv_tps"] for e in index["runs"]], [120.0, 100.0])
+        build_ampere_bench_index.render_index(index).encode("utf-8")
 
     def test_runs_keep_their_own_history_and_non_ascii_text(self):
         self.commit(self.row(SHA_B[:10], 100.0, "0.11.0", submitter="alice"), self.row(SHA_B[:10], 200.0, "0.11.0", submitter="Zoë"))
@@ -358,7 +361,7 @@ class HistoryTest(unittest.TestCase):
         main = build_ampere_bench_index.main
         self.assertEqual(main(base + ["--history", self.repo]), 0)
         self.assertEqual(main(base + ["--history", self.repo, "--check"]), 0)
-        self.assertEqual(main(base), 0)  # without --history: the index as it was before
+        self.assertEqual(main(base), 0)  # without --history: only current runs
         self.assertEqual(len(json.loads(check_benchmarks.read_text(out_path))["runs"]), 1)
         with mock.patch("builtins.print") as out:
             self.assertEqual(main(base + ["--history", self.repo, "--check"]), 1)
