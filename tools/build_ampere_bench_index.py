@@ -169,8 +169,9 @@ def add_history(index, root, git_dir, tags=None):
             for commit in _git(git_dir, "log", "--format=%H", "HEAD", "--", path).split():
                 try:
                     row = check_benchmarks.loads_strict(_git(git_dir, "show", f"{commit}:{path}"))
+                    json.dumps(row, ensure_ascii=False, allow_nan=False).encode("utf-8")
                 except (subprocess.CalledProcessError, ValueError):
-                    continue  # the file was deleted in this commit, or was not valid JSON yet
+                    continue  # the file was deleted in this commit, or holds something the index cannot (1e309, a lone surrogate)
                 if not isinstance(row, dict):
                     continue
                 h = _format_entry(e["path"], row)

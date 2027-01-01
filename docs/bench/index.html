@@ -305,7 +305,7 @@ async function load() {
   }
   for (const f of FIELDS) S.f[f] = URLP.get(f) || '';
   if (LOCK_GPU) S.f.gpu_label = LOCK_GPU;
-  const ids = new Map(S.rows.flatMap((r) => [[r.pin || r.id, r.id], [r.id, r.id]])); // a link names a run by its pinned id (cmpIds) or its plain one
+  const ids = new Map(S.rows.flatMap((r) => [[r.id, r.id], [linkId(r.id), r.id], [linkId(r.pin || r.id), r.id]])); // a link names a run by its pinned id (cmpIds) or its plain one
   S.cmp = [...new Set(rawCmp.map((x) => ids.get(x)).filter(Boolean))].slice(0, CMP_MAX); // a run once, however often the link names it
   init();
   if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(() => { VM.sig = null; draw(); }); // the Version button's width and the chart gutters are measured from the label text: measure again in the loaded font
@@ -719,7 +719,8 @@ function exportBar(r) {
 const CMP_MAX = 8;
 // The ticked runs as a link names them: the current run of a set-up by its pinned id (with its version), so that the link still
 // means that run when a re-run on a newer version has replaced it.
-const cmpIds = () => S.cmp.map((id) => (S.rows.find((r) => r.id === id) || {}).pin || id).join(',');
+const cmpIds = () => S.cmp.map((id) => (S.rows.find((r) => r.id === id) || {}).pin || id).map(linkId).join(',');
+const linkId = (id) => id.replace(/[%,]/g, (c) => encodeURIComponent(c)); // a comma separates the runs in a link, so one inside an id is written as %2C
 const vtext = (r) => r.version || (r.commit ? 'commit ' + r.commit : '');
 const CMP_ROWS = [ // [label, value of a run, kind]: text rows grey out when every run has the same value; num rows mark the best
   ['Run', null, 'sec'],
